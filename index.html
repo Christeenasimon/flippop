@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flippop! — Kawaii Memory Match</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #38260c 0%, #ec6e44 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 3em;
+            color: #f0a970;
+            text-shadow: 3px 3px 0 #966740, 6px 6px 0 rgba(100, 47, 23, 0.2);
+            margin-bottom: 10px;
+            animation: bounce 2s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: #e09f79;
+            font-weight: bold;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: rgb(231, 185, 141);
+            padding: 15px 30px;
+            border-radius: 25px;
+            box-shadow: 0 8px 20px rgba(29, 26, 20, 0.3);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #815f39;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            color: #7e6b39;
+            font-weight: bold;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            aspect-ratio: 1;
+            cursor: pointer;
+            perspective: 1000px;
+            position: relative;
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched .card-inner {
+            animation: matched 0.6s ease-in-out;
+        }
+
+        @keyframes matched {
+            0%, 100% { transform: rotateY(180deg) scale(1); }
+            50% { transform: rotateY(180deg) scale(1.1); }
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            box-shadow: 0 8px 20px rgba(117, 72, 46, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .card:not(.flipped):not(.matched):hover .card-face {
+            transform: scale(1.05);
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #9e6043 0%, #5a2f07 100%);
+            border: 4px solid #7e472e;
+        }
+
+        .card-front::before {
+            content: '✨';
+            font-size: 1.5em;
+            opacity: 0.6;
+        }
+
+        .card-back {
+            background: rgb(231, 185, 141);
+            border: 4px solid #7e472e;
+            transform: rotateY(180deg);
+        }
+
+        .reset-btn {
+            display: block;
+            margin: 0 auto;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: rgb(124, 66, 38);
+            background: linear-gradient(135deg, #af7d43 0%, #cfb49b 100%);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(85, 61, 16, 0.4);
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .reset-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 25px rgba(66, 48, 37, 0.5);
+        }
+
+        .reset-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .win-message {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgb(112, 73, 37);
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 15px 40px rgba(88, 61, 38, 0.5);
+            border: 5px solid #423121;
+            text-align: center;
+            z-index: 1000;
+            animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .win-message.show {
+            display: block;
+        }
+
+        .win-message h2 {
+            font-size: 2.5em;
+            color: #e2aa6a;
+            margin-bottom: 20px;
+        }
+
+        .win-message p {
+            font-size: 1.3em;
+            color: #e6c171;
+            margin-bottom: 25px;
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(156, 132, 105, 0.8);
+            z-index: 999;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            .subtitle {
+                font-size: 1em;
+            }
+
+            .game-board {
+                gap: 10px;
+            }
+
+            .card-face {
+                font-size: 2em;
+            }
+
+            .win-message {
+                padding: 30px 20px;
+                width: 90%;
+            }
+
+            .win-message h2 {
+                font-size: 2em;
+            }
+        }
+
+        @media (min-width: 601px) {
+            .game-board {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>Flippop!</h1>
+            <div class="subtitle">Flip the cards to find the matching pairs.</div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">Moves</div>
+                <div class="stat-value" id="moves">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Matches</div>
+                <div class="stat-value" id="matches">0</div>
+            </div>
+        </div>
+
+        <div class="game-board" id="gameBoard"></div>
+
+        <button class="reset-btn" id="resetBtn">Reset</button>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="win-message" id="winMessage">
+        <h2>🎉 Yay! You completed Flippop! 🎉</h2>
+        <p>You matched all cards in <span id="finalMoves">0</span> moves!</p>
+        <button class="reset-btn" onclick="resetGame()">Play Again! 🌟</button>
+    </div>
+
+    <script>
+        const emojis = ['🍰', '🍓', '🍩', '🧁', '🍪', '🐰'];
+        let cards = [];
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let canFlip = true;
+
+        function initGame() {
+            const gameBoard = document.getElementById('gameBoard');
+            gameBoard.innerHTML = '';
+            
+            cards = [...emojis, ...emojis]
+                .sort(() => Math.random() - 0.5)
+                .map((emoji, index) => ({
+                    id: index,
+                    emoji: emoji,
+                    flipped: false,
+                    matched: false
+                }));
+
+            cards.forEach(card => {
+                const cardElement = document.createElement('div');
+                cardElement.className = 'card';
+                cardElement.dataset.id = card.id;
+                
+                cardElement.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-front"></div>
+                        <div class="card-face card-back">${card.emoji}</div>
+                    </div>
+                `;
+                
+                cardElement.addEventListener('click', () => flipCard(card.id));
+                gameBoard.appendChild(cardElement);
+            });
+
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            canFlip = true;
+            updateStats();
+        }
+
+        function flipCard(cardId) {
+            if (!canFlip) return;
+            
+            const card = cards.find(c => c.id === cardId);
+            const cardElement = document.querySelector(`[data-id="${cardId}"]`);
+            
+            if (card.flipped || card.matched || flippedCards.length >= 2) return;
+            
+            card.flipped = true;
+            cardElement.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                updateStats();
+                checkMatch();
+            }
+        }
+
+        function checkMatch() {
+            canFlip = false;
+            const [card1, card2] = flippedCards;
+
+            if (card1.emoji === card2.emoji) {
+                setTimeout(() => {
+                    card1.matched = true;
+                    card2.matched = true;
+                    
+                    const el1 = document.querySelector(`[data-id="${card1.id}"]`);
+                    const el2 = document.querySelector(`[data-id="${card2.id}"]`);
+                    
+                    el1.classList.add('matched');
+                    el2.classList.add('matched');
+                    
+                    matchedPairs++;
+                    updateStats();
+                    flippedCards = [];
+                    canFlip = true;
+
+                    if (matchedPairs === emojis.length) {
+                        setTimeout(() => showWinMessage(), 500);
+                    }
+                }, 400);
+            } else {
+                setTimeout(() => {
+                    card1.flipped = false;
+                    card2.flipped = false;
+                    
+                    const el1 = document.querySelector(`[data-id="${card1.id}"]`);
+                    const el2 = document.querySelector(`[data-id="${card2.id}"]`);
+                    
+                    el1.classList.remove('flipped');
+                    el2.classList.remove('flipped');
+                    
+                    flippedCards = [];
+                    canFlip = true;
+                }, 1000);
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('moves').textContent = moves;
+            document.getElementById('matches').textContent = matchedPairs;
+        }
+
+        function showWinMessage() {
+            document.getElementById('finalMoves').textContent = moves;
+            document.getElementById('overlay').classList.add('show');
+            document.getElementById('winMessage').classList.add('show');
+        }
+
+        function resetGame() {
+            document.getElementById('overlay').classList.remove('show');
+            document.getElementById('winMessage').classList.remove('show');
+            initGame();
+        }
+
+        document.getElementById('resetBtn').addEventListener('click', resetGame);
+
+        initGame();
+    </script>
+</body>
+</html>
